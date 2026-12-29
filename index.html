@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Religious Places of San Francisco</title>
+<meta name="description" content="A public map of churches, temples, synagogues, mosques and other religious places in San Francisco, by YWAM San Francisco.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%231f5fbf'/%3E%3Cpath d='M12 5v14M7.5 9.5h9' stroke='%23fff' stroke-width='2.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Religious Places of San Francisco</h1>
+  <button id="report" class="primary">Report a correction</button>
+</header>
+<main>
+  <aside id="panel" aria-label="Search and filters">
+    <button id="toggle" aria-expanded="true" aria-controls="filters">Hide filters</button>
+    <div id="filters">
+      <label class="field" for="q">Search by name, street or category</label>
+      <input id="q" type="search" placeholder="Glide Memorial" autocomplete="off">
+
+      <h2>Area</h2>
+      <div class="areas">
+        <label for="fd">District</label><select id="fd"></select>
+        <label for="fh">Neighborhood</label><select id="fh"></select>
+        <label for="fz">Zip code</label><select id="fz"></select>
+        <label for="lines">Boundary lines</label>
+        <select id="lines">
+          <option value="">None</option><option value="d">Districts</option>
+          <option value="h">Neighborhoods</option><option value="z">Zip codes</option>
+        </select>
+      </div>
+
+      <div class="cathead"><h2>Categories</h2>
+        <span><button id="all" class="link">Show all</button><button id="none" class="link">Hide all</button></span></div>
+      <div id="cats"></div>
+
+      <h2 id="listhead">Places shown</h2>
+      <ul id="list"></ul>
+      <button id="more" class="link" hidden>Show more</button>
+    </div>
+  </aside>
+  <div id="map" role="region" aria-label="Map of religious places"></div>
+  <p id="count" role="status"></p>
+</main>
+<footer>
+  <p>For information only. Details may be out of date or incomplete, so contact a place before you visit. Being listed is not an endorsement.
+  <button id="about" class="link">Read the full disclaimer</button></p>
+</footer>
+
+<dialog id="aboutbox" aria-labelledby="abouth">
+  <h2 id="abouth" tabindex="-1" autofocus>About this map</h2>
+  <p>YWAM San Francisco provides this map as a public service. It lists churches, temples, synagogues, mosques and other religious places in the city and county of San Francisco. The data was last updated in December 2026.</p>
+  <h3>Disclaimer</h3>
+  <ul>
+    <li>The information comes from public sources and visits. It is for information only and can change without notice.</li>
+    <li>Some listings have not been confirmed recently. Check with a place directly before you visit.</li>
+    <li>YWAM San Francisco is not responsible for errors, omissions or misrepresentation, or for the content of linked websites.</li>
+    <li>Being listed does not mean that YWAM San Francisco endorses a place, or that the place is affiliated with YWAM San Francisco.</li>
+    <li>Categories are based on those used by the Association of Religion Data Archives, with some adjustments. If yours is wrong, please tell us.</li>
+    <li>Pins and boundary lines are approximate.</li>
+  </ul>
+  <h3>Sources</h3>
+  <p>District, zip code and neighborhood lines and address points come from the City and County of San Francisco (DataSF). Neighborhood lines are the city’s planning areas, so they do not always match the neighborhood names used in the listings.</p>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
+<dialog id="reportbox" aria-labelledby="reporth">
+  <h2 id="reporth">Report a correction</h2>
+  <form id="rform">
+    <label for="rtype">What would you like to tell us?</label>
+    <select id="rtype">
+      <option>Something is wrong</option><option>A place is missing</option>
+      <option>A place has closed or moved</option><option>Something else</option>
+    </select>
+    <label for="rplace">Name of the place</label><input id="rplace" autocomplete="off">
+    <label for="rmsg">Details</label>
+    <textarea id="rmsg" rows="5" required></textarea>
+    <p class="hint">This opens an email to <strong id="addr"></strong> for you to send.</p>
+    <div class="row">
+      <button class="primary">Open in email app</button>
+      <button type="button" id="gmail">Open in Gmail</button>
+      <button type="button" id="copy">Copy message</button>
+      <button type="button" id="rclose">Cancel</button>
+    </div>
+    <p id="rstat" role="status"></p>
+  </form>
+</dialog>
+<script src="leaflet.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
