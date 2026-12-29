@@ -67,3 +67,4 @@ dialog label{display:block;margin:12px 0 4px;font-weight:600}
 .tiles{filter:grayscale(.65) brightness(1.08) contrast(.85)}
 .leaflet-popup-content h3:focus{outline:0}
 .notip .leaflet-popup-tip-container{display:none}
+#abouth:focus{outline:0}
