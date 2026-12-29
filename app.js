@@ -1,6 +1,6 @@
 // Data is in data.js: one line per place. n name, c category, k class as recorded, a address, z zip,
 // d district, h neighborhood, y year, p phones, w websites, e emails, f photo, l photo page, g [lat, lng].
-const REPORT_EMAIL = 'info@ywamsanfrancisco.org';
+const REPORT_EMAIL = 'tim@ywamsfbayarea.org';
 const NON_CHURCH = ["Baha'i", 'Buddhist', 'Hindu', 'Interfaith', 'Jewish', 'Muslim', 'Shinto', 'Other'];
 const FAMILY_COLOR = {Anglican:'#6a1b4d', 'Christian (general)':'#607d8b', Evangelical:'#1f5fbf', Mainline:'#2e7d32', 'Non-denominational':'#0097a7',
   Orthodox:'#795548', Reformed:'#455a64', 'Roman Catholic':'#7b1fa2', 'Salvation Army':'#b71c1c',
