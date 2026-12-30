@@ -1,4 +1,4 @@
-// Data is in data.js: one line per place. n name, c category, k class as recorded, a address, z zip,
+// Data is in data.js, kept current by sheet.js: one line per place. n name, c category, k class as recorded, a address, z zip,
 // d district, h neighborhood, y year, p phones, w websites, e emails, f photo, l photo page, g [lat, lng].
 const REPORT_EMAIL = 'tim@ywamsfbayarea.org';
 const NON_CHURCH = ["Baha'i", 'Buddhist', 'Hindu', 'Interfaith', 'Jewish', 'Muslim', 'Shinto', 'Other'];
@@ -35,15 +35,15 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, class
   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
 
 // Places that share an address sit in a small ring so each pin can be clicked.
-const groups = {};
-PLACES.forEach((p, i) => { p.i = i; p.s = fold([p.n, p.a, p.c, p.k, p.h || ''].join(' ')); if (p.g) (groups[p.g] ||= []).push(p); });
 const size = () => map.getZoom() < 13 ? 17 : map.getZoom() < 15 ? 23 : 30;
 const makeIcon = p => L.divIcon({className:'pin', html:icon(p.c), iconSize:[size(), size()]});
+let groups = {};
+const addPins = () => { groups = {}; PLACES.forEach((p, i) => { p.i = i; p.s = fold([p.n, p.a, p.c, p.k, p.h || ''].join(' ')); if (p.g) (groups[p.g] ||= []).push(p); });
 for (const g of Object.values(groups)) g.forEach((p, j) => {
   let [lat, lng] = p.g;
   if (g.length > 1) { const a = 2 * Math.PI * j / g.length; lat += Math.sin(a) * 9e-5; lng += Math.cos(a) * 1.14e-4; }
   p.m = L.marker([lat, lng], {icon:makeIcon(p), title:p.n, alt:p.n, keyboard:false, riseOnHover:true}).bindPopup(m => { m.getPopup().options.maxHeight = popHeight(); return card(p); }, {maxWidth:310, minWidth:Math.min(290, innerWidth - 80), autoPanPadding:[16, 16]});
-});
+}); };
 const popHeight = () => Math.max(180, map.getSize().y - 80);
 map.on('popupopen popupclose', e => $('map').parentNode.classList.toggle('reading', e.type === 'popupopen'));
 let last = size();
@@ -73,6 +73,7 @@ function card(p) {
 }
 let opener = null;
 function show(p) {
+  clearTimeout(typing);
   if ($('panel').contains(document.activeElement)) opener = document.activeElement;
   if (matchMedia('(max-width:760px)').matches) shut(true);
   if (!p.g) { L.popup({maxWidth:310, maxHeight:popHeight(), className:'notip'}).setLatLng(map.getCenter()).setContent(card(p)).openOn(map); focusCard(); return; }
@@ -87,9 +88,9 @@ map.on('popupclose', e => {
 });
 
 // Categories: churches A to Z, then other religions A to Z, with Other last.
-const cats = [...new Set(PLACES.map(p => p.c))].sort((a, b) => a.localeCompare(b));
-const on = new Set(cats), counts = {}; PLACES.forEach(p => counts[p.c] = (counts[p.c] || 0) + 1);
-const fams = [...new Set(cats.map(family))];
+let cats = [], fams = [], counts = {}; const on = new Set();
+function countCats() { const had = new Set(cats); counts = {}; PLACES.forEach(p => counts[p.c] = (counts[p.c] || 0) + 1);
+  cats = Object.keys(counts).sort((a, b) => a.localeCompare(b)); fams = [...new Set(cats.map(family))]; cats.forEach(c => { if (!had.has(c)) on.add(c); }); }
 const open = new Set(['Evangelical']);
 function drawCats() {
   const line = (c, label) => `<div class="cat"><label><input type="checkbox" data-c="${esc(c)}" ${on.has(c) ? 'checked' : ''}>${icon(c)}<span>${esc(label)}</span><span class="num">${counts[c]}</span></label><button class="link only" data-only="${esc(c)}" aria-label="Show only ${esc(c)}">Only</button></div>`;
@@ -113,9 +114,9 @@ $('all').onclick = () => { setOnly(() => true); refresh(); };
 $('none').onclick = () => { on.clear(); refresh(); };
 
 // Areas
-const fill = (id, key, all, name = x => x) => { const v = [...new Set(PLACES.map(p => p[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en', {numeric:true}));
-  $(id).innerHTML = `<option value="">${all}</option>` + v.map(x => `<option value="${esc(x)}">${esc(name(x))}</option>`).join(''); };
-fill('fd', 'd', 'All districts', x => 'District ' + x); fill('fh', 'h', 'All neighborhoods'); fill('fz', 'z', 'All zip codes');
+const fill = (id, key, all, name = x => x) => { const was = $(id).value, v = [...new Set(PLACES.map(p => p[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en', {numeric:true}));
+  $(id).innerHTML = `<option value="">${all}</option>` + v.map(x => `<option value="${esc(x)}">${esc(name(x))}</option>`).join(''); if (v.includes(was)) $(id).value = was; };
+const fillAreas = () => { fill('fd', 'd', 'All districts', x => 'District ' + x); fill('fh', 'h', 'All neighborhoods'); fill('fz', 'z', 'All zip codes'); };
 let lines, hi;
 function drawLines() {
   if (lines) lines.remove(); lines = null; const k = $('lines').value; if (!k) return;
@@ -152,11 +153,17 @@ function drawList() {
 }
 $('more').onclick = () => { limit += 100; drawList(); };
 $('list').onclick = e => { const b = e.target.closest('button'); if (b) show(PLACES[b.dataset.i]); };
-$('q').oninput = () => {
-  refresh();
-  const pts = shown.filter(p => p.g).map(p => p.g);
-  if ($('q').value.trim() && pts.length && !pts.some(g => map.getBounds().contains(g))) map.fitBounds(L.latLngBounds(pts), {padding:[40, 40], maxZoom:15});
-};
+// Searching zooms to the matching pins. One match also opens. Enter opens the first match.
+let typing, zoomed = false;
+$('q').oninput = () => { refresh(); clearTimeout(typing); typing = setTimeout(zoomToSearch, 350); };
+function zoomToSearch() {
+  if ($('q').value.trim().length < 3) { if (zoomed) { zoomed = false; map.setView([37.76, -122.443], 12); } return; }
+  const hits = shown.filter(p => p.g); if (!hits.length) return; zoomed = true;
+  if (hits.length === 1) { map.setView(hits[0].m.getLatLng(), 17); if (!matchMedia('(max-width:760px)').matches) hits[0].m.openPopup(); }
+  else map.fitBounds(L.latLngBounds(hits.map(p => p.g)), {padding:[40, 40], maxZoom:17});
+}
+$('q').onkeydown = e => { if (e.key !== 'Enter' || !$('q').value.trim() || !shown.length) return; clearTimeout(typing); zoomed = true;
+  const w = fold($('q').value.trim()), p = shown.find(x => fold(x.n).startsWith(w)) || shown.find(x => fold(x.n).includes(w)) || shown[0]; if (p.g) map.setView(p.g, 17, {animate:false}); show(p); };
 function shut(v) { $('panel').classList.toggle('shut', v); $('toggle').textContent = v ? 'Search and filters' : 'Hide filters'; $('toggle').setAttribute('aria-expanded', !v); map.invalidateSize(); }
 $('toggle').onclick = () => shut(!$('panel').classList.contains('shut'));
 
@@ -169,11 +176,22 @@ $('report').onclick = () => openReport();
 $('rclose').onclick = () => $('reportbox').close();
 const subject = () => `Religious places map: ${$('rtype').value}`;
 const body = () => `${$('rtype').value}\nPlace: ${$('rplace').value}\n\n${$('rmsg').value}`;
-$('rform').onsubmit = e => { e.preventDefault(); location.href = `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(body())}`;
+const email = () => { location.href = `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(body())}`;
   $('rstat').textContent = 'Your email app should open. If it doesn’t, use Gmail or copy the message.'; };
+$('rform').onsubmit = async e => { e.preventDefault(); if (!Sheet.on) return email(); const b = $('rsend'); b.disabled = true; $('rstat').textContent = 'Sending';
+  try { await Sheet.report({type:$('rtype').value, place:$('rplace').value, details:$('rmsg').value, website:$('rweb').value}); $('rmsg').value = ''; $('rstat').textContent = 'Thank you. Your correction was sent.'; }
+  catch { $('rstat').textContent = `That didn’t send. Please email ${REPORT_EMAIL} instead.`; } b.disabled = false; };
+if (Sheet.on) { $('rsend').textContent = 'Send correction'; $('rhint').textContent = `This goes to YWAM San Francisco. You can also email ${REPORT_EMAIL}.`; $('copy').hidden = true; }
 $('gmail').onclick = () => { if ($('rform').reportValidity()) window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${REPORT_EMAIL}&su=${encodeURIComponent(subject())}&body=${encodeURIComponent(body())}`, '_blank', 'noopener'); };
 $('copy').onclick = async () => { if (!$('rform').reportValidity()) return;
   try { await navigator.clipboard.writeText(`To: ${REPORT_EMAIL}\nSubject: ${subject()}\n\n${body()}`); $('rstat').textContent = 'Copied. Paste it into an email.'; } catch { $('rstat').textContent = `Couldn’t copy. Please email ${REPORT_EMAIL}.`; } };
 
 if (matchMedia('(max-width:760px)').matches) shut(true);
-refresh();
+const draw = () => { addPins(); countCats(); fillAreas(); refresh(); };
+draw();
+const asked = new URLSearchParams(location.search).get('report'); if (asked) openReport(PLACES.find(p => p.n === asked) || {n:asked, a:'San Francisco'});
+
+// Bring in any changes made in the spreadsheet, once no place card is being read
+Sheet.live().then(list => { if (!list) return;
+  const apply = () => { PLACES.forEach(p => p.m && p.m.remove()); window.PLACES = list; draw(); };
+  document.querySelector('.leaflet-popup') ? map.once('popupclose', () => setTimeout(apply, 50)) : apply(); });

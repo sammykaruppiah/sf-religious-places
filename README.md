@@ -11,3 +11,7 @@ Street map © OpenStreetMap contributors. Boundary lines and address points: Dat
 ## 3D version
 
 `3D/` is a 3D model of the city that reads the same `data.js`. Terrain: Mapzen terrain tiles (USGS). Streets, parks and buildings: DataSF. 3D engine: three.js (MIT, see `3D/three-LICENSE.txt`). Typeface: Overpass (SIL OFL).
+
+## Spreadsheet
+
+`sheet.js` checks the spreadsheet for changes when `SHEET_URL` is set, and falls back to `data.js`.

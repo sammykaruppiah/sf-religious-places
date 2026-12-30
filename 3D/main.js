@@ -1,8 +1,7 @@
-// 3D companion to the 2D map. Listings come from ../data.js, so both sites share one set of data.
+// 3D companion to the 2D map. Listings come from ../data.js and ../sheet.js, so both sites share one set of data.
 import * as T from 'three';
 import {OrbitControls} from './OrbitControls.js';
 
-const REPORT_EMAIL = 'tim@ywamsfbayarea.org';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -28,6 +27,8 @@ const GLYPH = {cross:`<path ${st(2.6)} d="M12 5.5v13M8 9.8h8"/>`, Orthodox:`<pat
 const groupOf = c => c.startsWith('Evangelical – Baptist') ? 'Evangelical Baptist' : c.split(' – ')[0];
 const iconURL = g => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.8" fill="${COLOR[g]}" stroke="#fff" stroke-width="1.5"/>${GLYPH[g] || GLYPH.cross}</svg>`);
 
+// Use the spreadsheet's current list if it answers quickly. Otherwise it is kept for the next visit.
+const fresh = await Promise.race([Sheet.live(), new Promise(r => setTimeout(r, 2500))]); if (fresh) window.PLACES = fresh;
 const PL = PLACES.map((p, i) => ({...p, i, grp:groupOf(p.c), year:+(/\d{4}/.exec(p.y || '') || [0])[0]}));
 const GROUPS = [...new Set(PL.map(p => p.grp))].sort((a, b) => (OTHERS.indexOf(a) - OTHERS.indexOf(b)) || a.localeCompare(b));
 const count = Object.fromEntries(GROUPS.map(g => [g, PL.filter(p => p.grp === g).length]));
@@ -203,15 +204,14 @@ $('sound').onclick = () => { bells = !bells; $('sound').setAttribute('aria-press
 // Place card
 const link = (h, t) => `<a href="${esc(h)}" target="_blank" rel="noopener">${esc(t)}</a>`;
 const short = u => { let s = u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''); try { s = decodeURIComponent(s); } catch {} return s.length > 40 ? s.slice(0, 38) + '…' : s; };
-function open(i, travel = true) {
+function open(i, travel = true, focus = true) {
   const p = PL[i]; picked = i; moving = true; bell(p.grp); const el = $('card');
-  const mail = `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent('Religious places map: ' + p.n)}&body=${encodeURIComponent(`Place: ${p.n}, ${p.a}\n\nWhat should change?\n`)}`;
   const rows = [['Address', esc(p.a)], ['Phone', (p.p || []).map(x => `<a href="tel:+1${x.replace(/\D/g, '')}">${esc(x)}</a>`).join('<br>')], ['Website', (p.w || []).map(u => link(u, short(u))).join('<br>')], ['Email', (p.e || []).map(x => `<a href="mailto:${esc(x)}">${esc(x)}</a>`).join('<br>')], ['Established', esc(p.y || '')], ['Neighborhood', esc(p.h || '')], ['District', esc(p.d || '')]];
-  el.innerHTML = (p.f ? `<img src="${esc(p.f)}" alt="Photo of ${esc(p.n)}">` : '') + `<div class="in"><h2 tabindex="-1">${esc(p.n)}</h2><p>${esc(p.k)}</p><dl>${rows.filter(r => r[1]).map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><div class="row">${p.g ? '<button class="go">Go to nearest place</button>' : ''}<button class="shut">Close</button></div><p style="margin:12px 0 0"><a href="${esc(mail)}">Report a correction</a> to ${REPORT_EMAIL}</p></div>`;
+  el.innerHTML = (p.f ? `<img src="${esc(p.f)}" alt="Photo of ${esc(p.n)}">` : '') + `<div class="in"><h2 tabindex="-1">${esc(p.n)}</h2><p>${esc(p.k)}</p><dl>${rows.filter(r => r[1]).map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><div class="row">${p.g ? '<button class="go">Go to nearest place</button>' : ''}<button class="shut">Close</button></div><p style="margin:12px 0 0"><a href="../?report=${encodeURIComponent(p.n)}">Report a correction</a></p></div>`;
   const im = el.querySelector('img'); if (im) im.onerror = () => im.remove(); el.hidden = false; el.scrollTop = 0; el.querySelector('.shut').onclick = closeCard; if (p.g) el.querySelector('.go').onclick = () => { trail.add(i); const n = nextTo(i); if (n >= 0) open(n); };
   if (travel) { const k = i * 4, at = new T.Vector3(goal[k], goal[k + 1], goal[k + 2]); if (mode === 'faith' || !p.g) { if (goal[k + 3]) flyTo(at.clone().add(new T.Vector3(0, 6, 34)), at); }
     else { const dir = cam.position.clone().sub(ctl.target).setY(0).normalize(); flyTo(at.clone().addScaledVector(dir, 15).add(new T.Vector3(0, 9, 0)), at.clone().add(phone ? new T.Vector3(0, -3.4, 0) : new T.Vector3())); } }
-  if (!cvs.matches(':focus')) el.querySelector('h2').focus({preventScroll:true});
+  if (focus && !cvs.matches(':focus')) el.querySelector('h2').focus({preventScroll:true});
 }
 const trail = new Set();
 function nextTo(i) { const b = base[i]; const go = () => { let best = -1, bd = 1e9; PL.forEach((p, j) => { if (j === i || !base[j] || trail.has(j) || goal[j * 4 + 3] < .5) return; const d = Math.hypot(base[j][0] - b[0], base[j][2] - b[2]); if (d < bd) { bd = d; best = j; } }); return best; }; let n = go(); if (n < 0) { trail.clear(); n = go(); } return n; }
@@ -220,8 +220,11 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { closeCard(); $('hit
 
 // Search and faith list
 const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f’'.]/g, '').toLowerCase();
-$('q').oninput = () => { const w = fold($('q').value).split(/\s+/).filter(Boolean), r = w.length ? PL.filter(p => w.every(x => fold(p.n + ' ' + p.a + ' ' + p.c).includes(x))).slice(0, 7) : []; $('hits').hidden = !w.length; $('hits').innerHTML = r.map(p => `<li><button data-i="${p.i}">${esc(p.n)}</button></li>`).join('') || '<li>No places match.</li>'; };
-$('hits').onclick = e => { const b = e.target.closest('button'); if (!b) return; const p = PL[b.dataset.i]; $('hits').hidden = true; $('q').value = ''; on.add(p.grp); if (mode !== 'city') setMode('city', false); retarget(); keys(); open(p.i); };
+let typing;
+$('q').oninput = () => { clearTimeout(typing); const w = fold($('q').value).split(/\s+/).filter(Boolean), r = w.length ? PL.filter(p => w.every(x => fold(p.n + ' ' + p.a + ' ' + p.c).includes(x))).slice(0, 7) : []; $('hits').hidden = !w.length; $('hits').innerHTML = r.map(p => `<li><button data-i="${p.i}">${esc(p.n)}</button></li>`).join('') || '<li>No places match.</li>'; if (r.length === 1 && w.join('').length > 2) typing = setTimeout(() => pick(r[0], false), 600); };
+const pick = (p, focus = true) => { clearTimeout(typing); $('hits').hidden = true; on.add(p.grp); if (mode !== 'city') setMode('city', false); retarget(); keys(); open(p.i, true, focus); };
+$('hits').onclick = e => { const b = e.target.closest('button'); if (b) { $('q').value = ''; pick(PL[b.dataset.i]); } };
+$('q').onkeydown = e => { const b = $('hits').querySelector('button'); if (e.key === 'Enter' && $('q').value.trim() && b) pick(PL[b.dataset.i]); };
 $('any').onclick = () => { const v = PL.filter((p, i) => goal[i * 4 + 3] > .5 && p.f), p = v[Math.random() * v.length | 0]; if (p) open(p.i); };
 function keys() { $('keys').innerHTML = GROUPS.map(g => `<button data-g="${esc(g)}" aria-pressed="${on.has(g)}"><img src="${iconURL(g)}" alt="">${esc(g)}<span>${count[g]}</span></button>`).join(''); }
 const refaith = () => { keys(); retarget(); if (mode === 'faith') drawLabels(); };

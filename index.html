@@ -78,9 +78,10 @@
     <label for="rplace">Name of the place</label><input id="rplace" autocomplete="off">
     <label for="rmsg">Details</label>
     <textarea id="rmsg" rows="5" required></textarea>
-    <p class="hint">This opens an email to <strong id="addr"></strong> for you to send.</p>
+    <p class="hint" id="rhint">This opens an email to <strong id="addr"></strong> for you to send.</p>
+    <input id="rweb" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
     <div class="row">
-      <button class="primary">Open in email app</button>
+      <button class="primary" id="rsend">Open in email app</button>
       <button type="button" id="gmail">Open in Gmail</button>
       <button type="button" id="copy">Copy message</button>
       <button type="button" id="rclose">Cancel</button>
@@ -90,6 +91,7 @@
 </dialog>
 <script src="leaflet.js"></script>
 <script src="data.js"></script>
+<script src="sheet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
