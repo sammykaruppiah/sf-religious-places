@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Religious Places of San Francisco in 3D</title>
+<meta name="description" content="A 3D model of San Francisco where every church, temple, synagogue and mosque on the YWAM San Francisco map stands as a lantern.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23b8402a'/%3E%3Cpath d='M12 5v14M7.5 9.5h9' stroke='%23fff' stroke-width='2.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="stage" tabindex="0" aria-label="3D model of San Francisco. Use the search box to open a place."></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="tip" aria-hidden="true" hidden></div>
+
+<div id="side">
+<header>
+  <h1>Religious Places of San Francisco</h1>
+  <p id="intro">Every lantern is a real place. Drag to turn the city and select a lantern to open it.</p>
+</header>
+
+<div id="find">
+  <label for="q">Find a place</label>
+  <input id="q" type="search" autocomplete="off" placeholder="Grace Cathedral">
+  <ul id="hits" hidden></ul>
+  <div class="row"><button id="any">Random place</button><button id="faiths" aria-expanded="false" aria-controls="legend">Choose faiths</button></div>
+  <section id="legend" aria-label="Faiths" hidden>
+    <div class="row"><button id="showall">Show all</button><button id="hideall">Hide all</button></div>
+    <div id="keys"></div>
+  </section>
+</div>
+</div>
+
+<aside id="card" aria-label="Place details" hidden></aside>
+
+<div id="dock">
+  <div class="modes" role="group" aria-label="View">
+    <button data-mode="city" aria-pressed="true">City</button>
+    <button data-mode="history" aria-pressed="false">History</button>
+    <button data-mode="faith" aria-pressed="false">By faith</button>
+  </div>
+  <div id="years" hidden>
+    <output id="year" for="yr">1776</output>
+    <button id="play">Play</button>
+    <input id="yr" type="range" min="1776" max="2026" value="1776" aria-label="Year">
+    <p id="born" role="status"></p>
+  </div>
+  <div id="sky">
+    <label for="hour">Time of day</label><input id="hour" type="range" min="0" max="24" step="0.1" value="18.6">
+    <label for="fog">Fog</label><input id="fog" type="range" min="0" max="1" step="0.01" value="0.35">
+    <button id="sound" aria-pressed="false">Bells off</button>
+  </div>
+</div>
+
+<footer><p>For information only. <span>Contact a place before you visit.</span> <a href="../">2D map and full disclaimer</a></p>
+<p>Terrain: Mapzen, USGS. City data: DataSF.</p></footer>
+
+<div id="load" role="status">Building the city</div>
+<script src="../data.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
