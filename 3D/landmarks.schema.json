@@ -1,0 +1,215 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "3D landmarks",
+ "type": "object",
+ "required": [
+  "version",
+  "landmarks"
+ ],
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "landmarks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "placeId",
+     "foundedYear",
+     "demolishedYear",
+     "anchor",
+     "boundsRadiusM",
+     "attribution",
+     "lods",
+     "lighting"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+     },
+     "placeId": {
+      "type": "string",
+      "description": "The place name exactly as in the spreadsheet"
+     },
+     "foundedYear": {
+      "type": "integer",
+      "description": "Year this structure was finished, used by History. A mesh or material named \"part@1918\" appears in its own year."
+     },
+     "demolishedYear": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "anchor": {
+      "type": "object",
+      "required": [
+       "lng",
+       "lat",
+       "heightM",
+       "elevationOffsetM",
+       "yawDeg"
+      ],
+      "properties": {
+       "lng": {
+        "type": "number"
+       },
+       "lat": {
+        "type": "number"
+       },
+       "heightM": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Ground height above sea level. null uses the terrain."
+       },
+       "elevationOffsetM": {
+        "type": "number"
+       },
+       "yawDeg": {
+        "type": "number",
+        "description": "Clockwise from above, for the model x axis measured from east"
+       },
+       "front": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Direction the camera arrives from, as model x and z"
+       }
+      }
+     },
+     "boundsRadiusM": {
+      "type": "number"
+     },
+     "replaceRadiusM": {
+      "type": "number",
+      "description": "Plain city buildings centred inside this radius are hidden while a model is shown"
+     },
+     "attribution": {
+      "type": "string",
+      "minLength": 1
+     },
+     "note": {
+      "type": "string"
+     },
+     "lods": {
+      "type": "object",
+      "required": [
+       "far"
+      ],
+      "properties": {
+       "hero": {
+        "type": "object",
+        "required": [
+         "url",
+         "format",
+         "minScreenPx"
+        ],
+        "properties": {
+         "url": {
+          "type": "string"
+         },
+         "format": {
+          "enum": [
+           "glb",
+           "gltf"
+          ]
+         },
+         "minScreenPx": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Shown when the landmark is at least this tall on screen, in CSS pixels"
+         },
+         "bytes": {
+          "type": "integer"
+         }
+        }
+       },
+       "mid": {
+        "type": "object",
+        "required": [
+         "url",
+         "format",
+         "minScreenPx"
+        ],
+        "properties": {
+         "url": {
+          "type": "string"
+         },
+         "format": {
+          "enum": [
+           "glb",
+           "gltf"
+          ]
+         },
+         "minScreenPx": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Shown when the landmark is at least this tall on screen, in CSS pixels"
+         },
+         "bytes": {
+          "type": "integer"
+         }
+        }
+       },
+       "far": {
+        "type": "object",
+        "required": [
+         "url",
+         "format",
+         "minScreenPx"
+        ],
+        "properties": {
+         "url": {
+          "type": "string"
+         },
+         "format": {
+          "enum": [
+           "glb",
+           "gltf"
+          ]
+         },
+         "minScreenPx": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Shown when the landmark is at least this tall on screen, in CSS pixels"
+         },
+         "bytes": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "lighting": {
+      "type": "object",
+      "properties": {
+       "windowKelvin": {
+        "type": "number"
+       },
+       "windowLuminance": {
+        "type": "number"
+       },
+       "uplightKelvin": {
+        "type": "number"
+       },
+       "uplightLuminance": {
+        "type": "number"
+       },
+       "uplightHeightM": {
+        "type": "number"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

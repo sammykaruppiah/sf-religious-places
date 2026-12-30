@@ -59,7 +59,7 @@ function card(p) {
   const url = u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(short(u))}</a>`;
   const rows = [['Address', esc(p.a)], ['Phone', (p.p || []).map(x => `<a href="tel:+1${x.replace(/\D/g, '')}">${esc(x)}</a>`).join('<br>')],
     ['Website', (p.w || []).map(url).join('<br>')], ['Email', (p.e || []).map(x => `<a href="mailto:${esc(x)}">${esc(x)}</a>`).join('<br>')],
-    ['Established', esc(p.y || '')], ['Neighborhood', esc(p.h || '')], ['District', esc(p.d || '')], ['Zip code', esc(p.z || '')]];
+    [p.yw === 'building' ? 'Building' : 'Founded', p.y ? esc(p.y) + (p.ys ? ` (<a href="${esc(p.ys)}" target="_blank" rel="noopener">source</a>)` : '') : ''], ['Neighborhood', esc(p.h || '')], ['District', esc(p.d || '')], ['Zip code', esc(p.z || '')]];
   const near = p.g ? groups[p.g].filter(x => x !== p) : [];
   el.innerHTML = `<h3 tabindex="-1">${esc(p.n)}</h3><div class="kind">${esc(p.k)}</div>` +
     (p.f ? `<a href="${esc(p.l || p.f)}" target="_blank" rel="noopener"><img class="photo" src="${esc(p.f)}" alt="Photo of ${esc(p.n)}"></a>` : '') +

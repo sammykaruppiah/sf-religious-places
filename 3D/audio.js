@@ -1,0 +1,29 @@
+// Bells and city sound, made in the browser with no audio files. Silent until the visitor turns bells on.
+import {ground} from './scene.js';
+export function createAudio() {
+  let ac = null, on = false, master, wet, beds = {}, horn = 0;
+  const ramp = (p, v, t = .4) => p.setTargetAtTime(v, ac.currentTime, t);
+  function build() {
+    ac = new AudioContext(); master = ac.createGain(); master.gain.value = 0; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; master.connect(lim).connect(ac.destination);
+    // A soft open-air echo off hills and buildings: early slaps, then a dark three second tail
+    const n = ac.sampleRate * 3, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate, k = Math.min(.9, .25 + t * .3); lp = lp * k + (Math.random() * 2 - 1) * (1 - k); d[i] = lp * Math.exp(-t * 2.1); } for (const [t, v] of [[.09, .5], [.17, .34], [.31, .2]]) d[(t + c * .013) * ac.sampleRate | 0] += v; }
+    const conv = ac.createConvolver(); conv.buffer = ir; wet = ac.createGain(); wet.gain.value = .5; wet.connect(conv).connect(master);
+    const len = ac.sampleRate * 4, nb = ac.createBuffer(1, len, ac.sampleRate), d = nb.getChannelData(0); let b = 0; for (let i = 0; i < len; i++) { b = b * .985 + (Math.random() * 2 - 1) * .015; d[i] = b * 6; } for (let i = 0; i < 4000; i++) d[i] = d[i] * i / 4000 + d[len - 4000 + i] * (1 - i / 4000);
+    const bed = (type, f, q, wob, rate) => { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(), lfo = ac.createOscillator(), a = ac.createGain(); s.buffer = nb; s.loop = true; s.loopEnd = (len - 4000) / ac.sampleRate; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; lfo.frequency.value = rate; a.gain.value = wob; lfo.connect(a).connect(fl.frequency); s.connect(fl).connect(g).connect(master); s.start(0, Math.random() * 3); lfo.start(); return g; };
+    beds = {wind:bed('bandpass', 420, .6, 170, .07), surf:bed('lowpass', 520, .3, 330, .11), traffic:bed('lowpass', 150, .7, 25, .05)}; }
+  function toggle() { on = !on; if (on) { if (!ac) build(); ac.resume(); } if (ac) { ramp(master.gain, on ? .9 : 0, .15); if (!on) setTimeout(() => { if (!on) ac.suspend(); }, 900); } return on; }
+  // The ear is the camera. x, y, z are world units of 100 m.
+  let camPos = null, bedAt = 0;
+  function listen(cam, fog, night, year) { camPos = cam.position; if (!on) return; const l = ac.listener, e = cam.matrixWorld.elements;
+    if (l.positionX) { l.positionX.value = e[12]; l.positionY.value = e[13]; l.positionZ.value = e[14]; l.forwardX.value = -e[8]; l.forwardY.value = -e[9]; l.forwardZ.value = -e[10]; l.upX.value = e[4]; l.upY.value = e[5]; l.upZ.value = e[6]; } else { l.setPosition(e[12], e[13], e[14]); l.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); }
+    if (ac.currentTime < bedAt) return; bedAt = ac.currentTime + .25; const x = e[12], y = e[13], z = e[14], g = ground(x, z), high = Math.max(0, y - g); let sea = 0; for (const [a, b] of [[6, 0], [-6, 0], [0, 6], [0, -6], [14, 0], [-14, 0], [0, 14], [0, -14]]) sea += ground(x + a, z + b) < .02 ? .125 : 0; if (g < .02) sea = 1;
+    const town = Math.exp(-Math.hypot(x - 34, z + 24) / 45) * Math.min(1, Math.max(0, (year - 1905) / 25)); ramp(beds.wind.gain, .10 + Math.min(.16, high * .004) + (x < -40 ? .05 : 0)); ramp(beds.surf.gain, sea * .26 * Math.exp(-high / 14)); ramp(beds.traffic.gain, town * .55 * Math.exp(-high / 18) * (1 - night * .45));
+    if (fog > .55 && year >= 1937 && ac.currentTime > horn) { horn = ac.currentTime + 24 + Math.random() * 14; tone([-34, .4, -54], [[98, .5], [147, .2], [196, .08]], 2.2, .5); } } // the Golden Gate fog horn
+  function out(pos, reach) { const p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 5; p.rolloffFactor = .9; [p.positionX.value, p.positionY.value, p.positionZ.value] = pos; const d = camPos ? Math.hypot(camPos.x - pos[0], camPos.y - pos[1], camPos.z - pos[2]) : 10;
+    const air = ac.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = Math.max(700, 9000 * Math.exp(-d / 55)); const w = ac.createGain(); w.gain.value = Math.min(.9, .12 + d / 90) * reach; air.connect(p).connect(master); air.connect(w).connect(wet); return {node:air, wait:Math.min(.6, d * .0045), end:() => { air.disconnect(); p.disconnect(); w.disconnect(); }}; }
+  function tone(pos, parts, secs, vol) { const o = out(pos, .8), t = ac.currentTime + o.wait; parts.forEach(([f, v], i) => { const s = ac.createOscillator(), g = ac.createGain(); s.type = 'triangle'; s.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * vol, t + .25); g.gain.setValueAtTime(v * vol, t + secs - .5); g.gain.linearRampToValueAtTime(0, t + secs); s.connect(g).connect(o.node); s.start(t); s.stop(t + secs + .05); if (!i) s.onended = o.end; }); }
+  // A struck bell: hum, prime, minor third, fifth and octave, each fading at its own pace
+  function bell(i, pos) { if (!on) return; const f = 196 * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12 + (i / 5 | 0) * .5), o = out(pos || [camPos?.x || 0, camPos?.y || 0, camPos?.z || 0], 1), t = ac.currentTime + o.wait; let left = 7;
+    [[.5, .12, 6], [1, .2, 4.2], [1.19, .11, 3], [1.5, .07, 2.4], [2, .13, 2.6], [2.74, .05, 1.4], [4.1, .03, .7]].forEach(([m, v, l]) => { const s = ac.createOscillator(), g = ac.createGain(); s.frequency.value = f * m * (1 + (Math.random() - .5) * .002); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 1.6, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + l); s.connect(g).connect(o.node); s.start(t); s.stop(t + l); s.onended = () => { if (!--left) o.end(); }; }); }
+  return {toggle, bell, listen, get on() { return on; }, get context() { return ac; }, dispose:() => ac?.close()};
+}

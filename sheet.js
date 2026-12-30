@@ -56,6 +56,7 @@
     const list = rows.map(r => {
       const o = row(r), fix = known.fix[o.n + '|' + o.a] || {}; if (!o.f && o.l) o.f = known.f[o.l] || ''; if (o.a in known.g) o.g = known.g[o.a]; o.d ||= known.d?.[o.a] || '';
       for (const k in fix) if (same(o[k], fix[k][0])) o[k] = fix[k][1];
+      if (fix.ys && o.y !== fix.y[1]) { delete o.ys; delete o.yw; } // the source belongs to the researched year only
       return o;
     }).filter(o => o.n);
     return list.map((o, i) => [sortKey(o), i, o]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]).map(x => x[2]);

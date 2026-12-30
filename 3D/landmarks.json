@@ -1,0 +1,198 @@
+{
+ "$schema": "./landmarks.schema.json",
+ "version": 1,
+ "landmarks": [
+  {
+   "id": "st-marys",
+   "placeId": "St. Marys of the Assumption",
+   "foundedYear": 1971,
+   "demolishedYear": null,
+   "anchor": {
+    "lng": -122.425368,
+    "lat": 37.784239,
+    "heightM": null,
+    "elevationOffsetM": 0,
+    "yawDeg": -9,
+    "front": [
+     0.6,
+     0.8
+    ]
+   },
+   "boundsRadiusM": 62,
+   "replaceRadiusM": 48,
+   "attribution": "Simplified model made for this map from public footprint and height data. Not a scan.",
+   "note": "Cathedral opened in 1971.",
+   "lods": {
+    "hero": {
+     "url": "landmarks/st-marys-hero.glb",
+     "format": "glb",
+     "minScreenPx": 260,
+     "bytes": 24616
+    },
+    "mid": {
+     "url": "landmarks/st-marys-mid.glb",
+     "format": "glb",
+     "minScreenPx": 70,
+     "bytes": 9720
+    },
+    "far": {
+     "url": "landmarks/st-marys-far.glb",
+     "format": "glb",
+     "minScreenPx": 16,
+     "bytes": 2860
+    }
+   },
+   "lighting": {
+    "windowKelvin": 2700,
+    "windowLuminance": 1.6,
+    "uplightKelvin": 2500,
+    "uplightLuminance": 0.9,
+    "uplightHeightM": 16
+   }
+  },
+  {
+   "id": "grace",
+   "placeId": "Grace Cathedral",
+   "foundedYear": 1964,
+   "demolishedYear": null,
+   "anchor": {
+    "lng": -122.413548,
+    "lat": 37.791932,
+    "heightM": null,
+    "elevationOffsetM": 0,
+    "yawDeg": -9,
+    "front": [
+     0.9,
+     0.45
+    ]
+   },
+   "boundsRadiusM": 62,
+   "replaceRadiusM": 26,
+   "attribution": "Simplified model made for this map from public footprint and height data. Not a scan.",
+   "note": "The present cathedral was finished in 1964. The congregation is older.",
+   "lods": {
+    "hero": {
+     "url": "landmarks/grace-hero.glb",
+     "format": "glb",
+     "minScreenPx": 260,
+     "bytes": 12048
+    },
+    "mid": {
+     "url": "landmarks/grace-mid.glb",
+     "format": "glb",
+     "minScreenPx": 70,
+     "bytes": 5300
+    },
+    "far": {
+     "url": "landmarks/grace-far.glb",
+     "format": "glb",
+     "minScreenPx": 16,
+     "bytes": 2120
+    }
+   },
+   "lighting": {
+    "windowKelvin": 2700,
+    "windowLuminance": 1.6,
+    "uplightKelvin": 2500,
+    "uplightLuminance": 0.9,
+    "uplightHeightM": 16
+   }
+  },
+  {
+   "id": "peter-paul",
+   "placeId": "St. Peter & Paul's",
+   "foundedYear": 1924,
+   "demolishedYear": null,
+   "anchor": {
+    "lng": -122.410303,
+    "lat": 37.801585,
+    "heightM": null,
+    "elevationOffsetM": 0,
+    "yawDeg": -9,
+    "front": [
+     0.35,
+     0.94
+    ]
+   },
+   "boundsRadiusM": 48,
+   "replaceRadiusM": 30,
+   "attribution": "Simplified model made for this map from public footprint and height data. Not a scan.",
+   "note": "The present church was finished in 1924. The parish is older.",
+   "lods": {
+    "hero": {
+     "url": "landmarks/peter-paul-hero.glb",
+     "format": "glb",
+     "minScreenPx": 260,
+     "bytes": 10144
+    },
+    "mid": {
+     "url": "landmarks/peter-paul-mid.glb",
+     "format": "glb",
+     "minScreenPx": 70,
+     "bytes": 5244
+    },
+    "far": {
+     "url": "landmarks/peter-paul-far.glb",
+     "format": "glb",
+     "minScreenPx": 16,
+     "bytes": 2136
+    }
+   },
+   "lighting": {
+    "windowKelvin": 2700,
+    "windowLuminance": 1.6,
+    "uplightKelvin": 2500,
+    "uplightLuminance": 0.9,
+    "uplightHeightM": 16
+   }
+  },
+  {
+   "id": "mission-dolores",
+   "placeId": "Mission Dolores",
+   "foundedYear": 1791,
+   "demolishedYear": null,
+   "anchor": {
+    "lng": -122.426918,
+    "lat": 37.764348,
+    "heightM": null,
+    "elevationOffsetM": 0,
+    "yawDeg": -94,
+    "front": [
+     0.35,
+     0.94
+    ]
+   },
+   "boundsRadiusM": 48,
+   "replaceRadiusM": 34,
+   "attribution": "Simplified model made for this map from public footprint and height data. Not a scan.",
+   "note": "The adobe mission dates from 1791. Parts named @1918 are the basilica beside it.",
+   "lods": {
+    "hero": {
+     "url": "landmarks/mission-dolores-hero.glb",
+     "format": "glb",
+     "minScreenPx": 260,
+     "bytes": 10168
+    },
+    "mid": {
+     "url": "landmarks/mission-dolores-mid.glb",
+     "format": "glb",
+     "minScreenPx": 70,
+     "bytes": 6960
+    },
+    "far": {
+     "url": "landmarks/mission-dolores-far.glb",
+     "format": "glb",
+     "minScreenPx": 16,
+     "bytes": 3688
+    }
+   },
+   "lighting": {
+    "windowKelvin": 2700,
+    "windowLuminance": 1.6,
+    "uplightKelvin": 2500,
+    "uplightLuminance": 0.9,
+    "uplightHeightM": 16
+   }
+  }
+ ]
+}
