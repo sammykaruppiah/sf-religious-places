@@ -24,8 +24,16 @@
   <label for="q">Find a place</label>
   <input id="q" type="search" autocomplete="off" placeholder="Grace Cathedral">
   <ul id="hits" hidden></ul>
-  <div class="row"><button id="any">Random place</button><button id="faiths" aria-expanded="false" aria-controls="legend">Choose faiths</button></div>
-  <section id="legend" aria-label="Faiths" hidden>
+  <div class="row"><button id="any">Random place</button><button id="faiths" aria-expanded="false" aria-controls="legend">Filters</button></div>
+  <div id="tally" hidden><span role="status"></span><button id="clear">Clear filters</button></div>
+  <section id="legend" aria-label="Filters" hidden>
+    <div id="areas">
+      <label for="fd">District</label><select id="fd"></select>
+      <label for="fh">Neighborhood</label><select id="fh"></select>
+      <label for="fz">Zip code</label><select id="fz"></select>
+      <label for="fc">Type</label><select id="fc"></select>
+    </div>
+    <h2>Faiths</h2>
     <div class="row"><button id="showall">Show all</button><button id="hideall">Hide all</button></div>
     <div id="keys"></div>
   </section>

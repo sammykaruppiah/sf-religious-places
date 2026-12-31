@@ -36,7 +36,9 @@ header p{margin:4px 0 0;text-wrap:pretty}
 #keys button[aria-pressed]{background:var(--color-paper);color:var(--color-ink)}
 #keys button[aria-pressed]:hover{background:var(--color-paper-2)}
 #keys button[aria-pressed=false]{color:var(--color-soft);text-decoration:line-through}#keys button[aria-pressed=false] img{filter:grayscale(1);opacity:.55}
-#legend .row{margin-bottom:8px}
+#legend .row{margin-bottom:8px}#legend h2{margin:16px 0 8px;font-size:16px;font-weight:650}
+#areas{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px}#areas select{width:100%;text-overflow:ellipsis}
+#tally{display:flex;align-items:center;justify-content:space-between;gap:8px}#tally span{font-weight:650}#tally button{min-height:32px;padding:0 8px;border-color:transparent;color:var(--color-accent-2);text-decoration:underline;text-underline-offset:.18em}
 #card{position:fixed;right:var(--gap);top:var(--gap);width:calc(100% - 2*var(--gap));max-width:376px;max-height:calc(100vh - 190px);overflow-y:auto;background:var(--color-paper);border-radius:var(--r);box-shadow:var(--shadow)}
 #card>img{display:block;width:100%;height:200px;object-fit:cover;background:var(--color-paper-2)}
 #card .in{padding:16px 20px 20px}

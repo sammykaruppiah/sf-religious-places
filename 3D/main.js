@@ -29,8 +29,14 @@ const iconURL = g => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="htt
 const fresh = await Promise.race([Sheet.live(), new Promise(r => setTimeout(r, 2500))]); if (fresh) window.PLACES = fresh;
 const PL = PLACES.map((p, i) => ({...p, i, grp:groupOf(p.c), year:+(/\d{4}/.exec(p.y || '') || [0])[0]}));
 const GROUPS = [...new Set(PL.map(p => p.grp))].sort((a, b) => (OTHERS.indexOf(a) - OTHERS.indexOf(b)) || a.localeCompare(b));
-const count = Object.fromEntries(GROUPS.map(g => [g, PL.filter(p => p.grp === g).length]));
 const on = new Set(GROUPS);
+
+// Filters: each menu lists only the choices that still have places under the other menus
+const FILTERS = [['fd', 'd', 'All districts', x => 'District ' + x], ['fh', 'h', 'All neighborhoods'], ['fz', 'z', 'All zip codes'], ['fc', 'c', 'All types']];
+const chosen = {d:'', h:'', z:'', c:''};
+const fits = (p, skip) => FILTERS.every(([, k]) => k === skip || !chosen[k] || p[k] === chosen[k]);
+const visible = p => on.has(p.grp) && fits(p);
+const tally = g => PL.reduce((n, p) => n + (p.grp === g && fits(p)), 0);
 
 // Quality: automatic unless the visitor picks one. It steps down when frames run slow, and up once when there is room.
 const params = new URLSearchParams(location.search), saved = (() => { try { return localStorage.getItem('quality'); } catch { return null; } })();
@@ -76,17 +82,17 @@ async function buildLanterns() {
 const LIFT = 1.15;
 let towers = [];
 function layoutTowers() {
-  const gs = GROUPS.filter(g => on.has(g)), tall = innerWidth / innerHeight < 1, cols = tall ? Math.min(4, gs.length) : Math.min(9, gs.length), rows = Math.ceil(gs.length / cols) || 1, dx = tall ? 17 : 21, dz = 30;
+  const gs = GROUPS.filter(g => on.has(g) && tally(g)), tall = innerWidth / innerHeight < 1, cols = tall ? Math.min(4, gs.length) : Math.min(9, gs.length), rows = Math.ceil(gs.length / cols) || 1, dx = tall ? 17 : 21, dz = 30;
   towers = gs.map((g, i) => { const r = i / cols | 0, inRow = r === rows - 1 ? gs.length - r * cols : cols; return {g, x:(i % cols - (inRow - 1) / 2) * dx, z:(r - (rows - 1) / 2) * dz, y:9}; });
   return {cols, rows, dx, dz};
 }
 function retarget(spread = true) {
   const seen = {}; if (mode === 'faith') layoutTowers(); const tw = Object.fromEntries(towers.map(t => [t.g, t]));
-  PL.forEach((p, i) => { const b = base[i], k = i * 4; let show = on.has(p.grp);
-    if (mode === 'faith') { const t = tw[p.grp]; if (t) { const n = seen[p.grp] = (seen[p.grp] ?? -1) + 1, a = n * 2.399, r = 1.9; goal.set([t.x + Math.cos(a) * r, t.y + 2 + n * .3, t.z + Math.sin(a) * r, 1], k); if (!b && cur[k + 3] === 0) cur.set([t.x, 0, t.z, 0], k); } else goal[k + 3] = 0; }
+  PL.forEach((p, i) => { const b = base[i], k = i * 4; let show = visible(p);
+    if (mode === 'faith') { const t = tw[p.grp]; if (t && show) { const n = seen[p.grp] = (seen[p.grp] ?? -1) + 1, a = n * 2.399, r = 1.9; goal.set([t.x + Math.cos(a) * r, t.y + 2 + n * .3, t.z + Math.sin(a) * r, 1], k); if (!b && cur[k + 3] === 0) cur.set([t.x, 0, t.z, 0], k); } else goal[k + 3] = 0; }
     else { if (mode === 'history') show = show && p.year && p.year <= yearNow; if (b) goal.set([b[0], b[1] + b[3], b[2], show ? 1 : 0], k); else goal[k + 3] = 0; }
     if (spread) wait[i] = calm || mode === 'history' ? 0 : Math.random() * .7; });
-  const lit = new Map(); PL.forEach((p, i) => { if (site[i]) lit.set(site[i].t.fa.id + '/' + site[i].k, [site[i], (lit.get(site[i].t.fa.id + '/' + site[i].k)?.[1] || 0) || (mode === 'faith' ? on.has(p.grp) : goal[i * 4 + 3]) ? 1 : 0]); }); for (const [b, v] of lit.values()) city.flag(b, v);
+  const lit = new Map(); PL.forEach((p, i) => { if (site[i]) lit.set(site[i].t.fa.id + '/' + site[i].k, [site[i], (lit.get(site[i].t.fa.id + '/' + site[i].k)?.[1] || 0) || (mode === 'faith' ? visible(p) : goal[i * 4 + 3]) ? 1 : 0]); }); for (const [b, v] of lit.values()) city.flag(b, v);
   if (picked >= 0 && goal[picked * 4 + 3] < .1) closeCard(); moving = true;
 }
 function step(dt) {
@@ -102,8 +108,17 @@ let fly = null;
 function flyTo(pos, look, secs = 1.8) { if (calm) { cam.position.copy(pos); ctl.target.copy(look); fly = null; return; } fly = {a:cam.position.clone(), b:pos, c:ctl.target.clone(), d:look, t:0, s:secs}; }
 const wide = () => innerWidth / innerHeight < 1 ? 1.75 : 1;
 const HOME = () => [new T.Vector3(-52, 62, 128).multiplyScalar(wide()), new T.Vector3(innerWidth > 1000 ? -6 : 0, 0, 2)];
+// Frame the filtered places from the side the visitor is already looking from
+function goFit() {
+  if (mode === 'faith') return goTowers(); const b = PL.flatMap((p, i) => base[i] && visible(p) ? [base[i]] : []); if (!b.length) return; if (!FILTERS.some(f => chosen[f[1]])) return goHome();
+  const lo = [0, 1, 2].map(j => Math.min(...b.map(v => v[j]))), hi = [0, 1, 2].map(j => Math.max(...b.map(v => v[j]))), mid = new T.Vector3((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2);
+  const r = Math.max(3.5, Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) / 2), d = Math.min(r / U.tan.value / Math.min(1, cam.aspect * .75) * 1.1 + 3, HOME()[0].length() * 1.25), dir = cam.position.clone().sub(ctl.target).setY(0).normalize();
+  if (innerWidth > 1000) mid.addScaledVector(new T.Vector3(dir.z, 0, -dir.x), -d * U.tan.value * cam.aspect * Math.min(.3, 376 / innerWidth)); // clear of the panel
+  flyTo(mid.clone().addScaledVector(dir, d * .78).add(new T.Vector3(0, d * .63, 0)), mid);
+}
 function goHome(s) { const [p, l] = HOME(); flyTo(p, l, s); }
-function goTowers() { const {cols, rows, dx, dz} = layoutTowers(), w = cols * dx, d = Math.max(w / 2 / Math.tan(cam.fov * Math.PI / 360) / cam.aspect * 1.18, 85) + rows * dz / 3; flyTo(new T.Vector3(0, 24 + d * (rows > 2 ? .75 : .42), d), new T.Vector3(innerWidth > 1000 ? -20 : 0, 12, 0), 2); }
+function goTowers() { const {cols, rows, dx, dz} = layoutTowers(), w = cols * dx, tan = Math.tan(cam.fov * Math.PI / 360), side = innerWidth > 1000 ? 392 / innerWidth : 0, d = Math.max(w / 2 / tan / cam.aspect / (1 - side) * 1.1, 85) + rows * dz / 3 + (rows - 1) * dz / 2, x = -d * tan * cam.aspect * side; // centered in the space beside the panel
+  flyTo(new T.Vector3(x, 24 + d * (rows > 2 ? .75 : .42), d), new T.Vector3(x, 12, 0), 2); }
 canvas.addEventListener('pointerdown', () => { fly = null; }); canvas.addEventListener('wheel', () => { fly = null; }, {passive:true});
 
 // Picking
@@ -144,12 +159,35 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { closeCard(); $('hit
 const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f’'.]/g, '').toLowerCase();
 let typing;
 $('q').oninput = () => { clearTimeout(typing); const w = fold($('q').value).split(/\s+/).filter(Boolean), r = w.length ? PL.filter(p => w.every(x => fold(p.n + ' ' + p.a + ' ' + p.c).includes(x))).slice(0, 7) : []; $('hits').hidden = !w.length; $('hits').innerHTML = r.map(p => `<li><button data-i="${p.i}">${esc(p.n)}</button></li>`).join('') || '<li>No places match.</li>'; if (r.length === 1 && w.join('').length > 2) typing = setTimeout(() => pick(r[0], false), 600); };
-const pick = (p, focus = true) => { clearTimeout(typing); $('hits').hidden = true; on.add(p.grp); if (mode !== 'city') setMode('city', false); retarget(); keys(); open(p.i, true, focus); };
+const pick = (p, focus = true) => { clearTimeout(typing); $('hits').hidden = true; on.add(p.grp); if (!fits(p)) clearAreas(); if (mode !== 'city') setMode('city', false); retarget(); keys(); open(p.i, true, focus); };
 $('hits').onclick = e => { const b = e.target.closest('button'); if (b) { $('q').value = ''; pick(PL[b.dataset.i]); } };
 $('q').onkeydown = e => { const b = $('hits').querySelector('button'); if (e.key === 'Enter' && $('q').value.trim() && b) pick(PL[b.dataset.i]); };
 $('any').onclick = () => { const v = PL.filter((p, i) => goal[i * 4 + 3] > .5 && p.f), p = v[Math.random() * v.length | 0]; if (p) open(p.i); };
-function keys() { $('keys').innerHTML = GROUPS.map(g => `<button data-g="${esc(g)}" aria-pressed="${on.has(g)}"><img src="${iconURL(g)}" alt="">${esc(g)}<span>${count[g]}</span></button>`).join(''); }
-const refaith = () => { keys(); retarget(); if (mode === 'faith') drawLabels(); };
+function keys() { $('keys').innerHTML = GROUPS.map(g => `<button data-g="${esc(g)}" aria-pressed="${on.has(g)}"><img src="${iconURL(g)}" alt="">${esc(g)}<span>${tally(g)}</span></button>`).join(''); menus(); }
+function menus() {
+  for (const [id, k, all, name = x => x] of FILTERS) { const v = [...new Set(PL.filter(p => p[k] && fits(p, k)).map(p => p[k]))].sort((a, b) => k === 'c' ? GROUPS.indexOf(groupOf(a)) - GROUPS.indexOf(groupOf(b)) || a.localeCompare(b) : a.localeCompare(b, 'en', {numeric:true}));
+    $(id).innerHTML = `<option value="">${all}</option>` + v.map(x => `<option value="${esc(x)}">${esc(name(x))}</option>`).join(''); $(id).value = chosen[k]; }
+  const n = PL.filter(visible).length; $('tally').hidden = n === NP; $('tally').querySelector('span').textContent = `${n} ${n === 1 ? 'place' : 'places'}`;
+}
+const refaith = () => { keys(); mode === 'history' ? setYear(yearNow) : retarget(); if (mode === 'faith') drawLabels(); };
+function clearAreas() { for (const k in chosen) chosen[k] = ''; drawEdge(); }
+for (const [id, k] of FILTERS) $(id).onchange = () => { chosen[k] = $(id).value; if (k === 'c' && chosen.c) on.add(groupOf(chosen.c)); drawEdge(); refaith(); goFit(); };
+$('clear').onclick = () => { clearAreas(); GROUPS.forEach(g => on.add(g)); refaith(); goFit(); $('faiths').focus(); };
+
+// A low band of light marks the edge of the chosen district and zip code. Neighborhood names in the listings have no matching city boundary.
+let edge = null;
+function drawEdge() {
+  if (edge) { scene.remove(edge); edge.geometry.dispose(); edge.material.dispose(); edge = null; }
+  const pos = [], up = [], idx = [];
+  for (const k of ['d', 'z']) { const g = chosen[k] && BOUNDS[k].find(b => b[0] === chosen[k])?.[1]; if (!g) continue;
+    for (const ring of (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).flat()) for (let i = 1; i < ring.length; i++) {
+      const [ax, az, bx, bz] = [toX(ring[i - 1][0]), toZ(ring[i - 1][1]), toX(ring[i][0]), toZ(ring[i][1])], n = Math.ceil(Math.hypot(bx - ax, bz - az) / .5) || 1;
+      for (let s = 0; s <= n; s++) { const x = ax + (bx - ax) * s / n, z = az + (bz - az) * s / n, y = ground(x, z), v = pos.length / 3; pos.push(x, y - .1, z, x, y + .9, z); up.push(0, 1); if (s) idx.push(v - 2, v - 1, v, v, v - 1, v + 1); } } }
+  if (!pos.length) return;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('rise', new T.Float32BufferAttribute(up, 1)); g.setIndex(idx);
+  const m = new T.MeshBasicNodeMaterial({transparent:true, depthWrite:false, side:T.DoubleSide}); m.colorNode = TSL.vec3(1, .3, .1).mul(1.3); m.opacityNode = TSL.attribute('rise', 'float').oneMinus().mul(.75).add(.15);
+  edge = new T.Mesh(g, m); edge.renderOrder = 5; scene.add(edge);
+}
 $('keys').onclick = e => { const b = e.target.closest('button'); if (!b) return; const g = b.dataset.g; on.has(g) ? on.delete(g) : on.add(g); refaith(); $('keys').querySelector(`[data-g="${CSS.escape(g)}"]`).focus(); };
 $('showall').onclick = () => { GROUPS.forEach(g => on.add(g)); refaith(); }; $('hideall').onclick = () => { on.clear(); refaith(); };
 $('faiths').onclick = () => { const h = $('legend').hidden; $('legend').hidden = !h; $('faiths').setAttribute('aria-expanded', h); };
@@ -157,7 +195,7 @@ $('faiths').onclick = () => { const h = $('legend').hidden; $('legend').hidden =
 // Views
 let lab = [];
 const MARKS = [['Golden Gate Bridge', -122.4785, 37.8199, 3.6, 1937], ['Twin Peaks', -122.4477, 37.7529, 4.6], ['Downtown', -122.400, 37.7915, 5.2, 1850], ['Ocean Beach', -122.5105, 37.7560, .8], ['Mission', -122.4185, 37.7600, 1.6], ['Bayview', -122.3900, 37.7330, 1.6, 1870], ['Treasure Island', -122.3705, 37.8235, 1, 1937]];
-function drawLabels() { const L = $('labels'); L.textContent = ''; lab = (mode === 'faith' ? towers.map(t => ({v:new T.Vector3(t.x, t.y + 1, t.z), h:`<b>${count[t.g]}</b>${esc(t.g)}`, c:'tower'})) : MARKS.map(m => ({v:new T.Vector3(toX(m[1]), m[3], toZ(m[2])), h:esc(m[0]), c:'', from:m[4]}))).map(l => { const d = document.createElement('div'); d.className = l.c; d.innerHTML = l.h; L.append(d); return {v:l.v, d, from:l.from || 0}; }); }
+function drawLabels() { const L = $('labels'); L.textContent = ''; lab = (mode === 'faith' ? towers.map(t => ({v:new T.Vector3(t.x, t.y + 1, t.z), h:`<b>${tally(t.g)}</b>${esc(t.g)}`, c:'tower'})) : MARKS.map(m => ({v:new T.Vector3(toX(m[1]), m[3], toZ(m[2])), h:esc(m[0]), c:'', from:m[4]}))).map(l => { const d = document.createElement('div'); d.className = l.c; d.innerHTML = l.h; L.append(d); return {v:l.v, d, from:l.from || 0}; }); }
 function placeLabels() { const used = []; for (const l of lab) { pv.copy(l.v).project(cam); l.w ||= [l.d.offsetWidth / 2 + 3, l.d.offsetHeight / 2 + 2]; const X = (pv.x * .5 + .5) * innerWidth, Y = (.5 - pv.y * .5) * innerHeight, clash = used.some(u => Math.abs(u[0] - X) < u[2] + l.w[0] && Math.abs(u[1] - Y) < u[3] + l.w[1]); const ok = pv.z < 1 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 && !clash && U.year.value >= l.from; if (ok) used.push([X, Y, ...l.w]); l.d.style.visibility = ok ? 'visible' : 'hidden'; if (ok) l.d.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,${l.d.className ? '4px' : '-50%'})`; } }
 function setMode(m, move = true) { mode = m; playing = false; $('play').textContent = 'Play'; closeCard(); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); $('years').hidden = m !== 'history'; $('sky').hidden = m === 'history'; trail.clear();
   if (m === 'history') setYear(yearNow = 1776); else eraTo = 2026; retarget(); drawLabels(); if (move) m === 'faith' ? goTowers() : goHome(1.8); if (m === 'history' && !calm) { playing = true; $('play').textContent = 'Pause'; } }
@@ -166,8 +204,8 @@ document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(
 // History: places appear in the year they were founded, buildings in the year the city records for them
 const dated = PL.filter(p => p.year && p.g).sort((a, b) => a.year - b.year);
 let playing = false, yf = 1776, eraTo = 2026;
-function setYear(y) { yearNow = y; yf = y; eraTo = y; $('yr').value = y; $('year').textContent = y; const d = dated.filter(p => p.year <= y && on.has(p.grp));
-  $('born').textContent = `${d.length} of ${dated.length} dated places founded by ${y}`; $('latest').innerHTML = d.slice(-3).reverse().map(p => `<li><button data-i="${p.i}"><b>${esc(p.y)}</b> ${esc(p.n)}</button></li>`).join(''); retarget(false); }
+function setYear(y) { yearNow = y; yf = y; eraTo = y; $('yr').value = y; $('year').textContent = y; const v = dated.filter(visible), d = v.filter(p => p.year <= y);
+  $('born').textContent = `${d.length} of ${v.length} dated places founded by ${y}`; $('latest').innerHTML = d.slice(-3).reverse().map(p => `<li><button data-i="${p.i}"><b>${esc(p.y)}</b> ${esc(p.n)}</button></li>`).join(''); retarget(false); }
 $('latest').onclick = e => { const b = e.target.closest('button'); if (b) { stopPlay(); open(+b.dataset.i); } };
 const stopPlay = () => { playing = false; $('play').textContent = 'Play'; };
 $('yr').oninput = () => { playing = false; $('play').textContent = 'Play'; setYear(+$('yr').value); };
@@ -206,6 +244,6 @@ try {
   land = await fetch('landmarks.json').then(r => r.json()).then(m => createLandmarks(city, m.landmarks)).catch(e => { console.warn('Landmarks are off.', e); return null; });
   // Arrive over the ocean, past the Golden Gate
   if (calm) goHome(); else { cam.position.set(-112, 5.5, -46); ctl.target.set(-20, 3, -28); goHome(4.5); }
-  renderer.setAnimationLoop(frame); $('load').classList.add('done'); window.sf = {ready:performance.now(), ctl, open, setMode, setYear, setHour, U, PL, cur, state:() => ({mode, picked, yearNow, moving, fly:!!fly}), on, renderer, city, land, audio, T, quality:() => quality, setQuality, cam};
+  renderer.setAnimationLoop(frame); $('load').classList.add('done'); window.sf = {ready:performance.now(), ctl, open, setMode, setYear, setHour, U, PL, cur, state:() => ({mode, picked, yearNow, moving, fly:!!fly}), on, renderer, city, land, audio, T, quality:() => quality, setQuality, cam, chosen};
 } catch (e) { console.error(e); fail('The 3D city didn’t load. Reload the page, or <a href="../">open the 2D map</a>.'); }
 addEventListener('pagehide', e => { if (e.persisted) return; land?.dispose(); audio.dispose(); city.dispose(); });
