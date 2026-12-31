@@ -117,8 +117,8 @@ function goFit() {
   flyTo(mid.clone().addScaledVector(dir, d * .78).add(new T.Vector3(0, d * .63, 0)), mid);
 }
 function goHome(s) { const [p, l] = HOME(); flyTo(p, l, s); }
-function goTowers() { const {cols, rows, dx, dz} = layoutTowers(), w = cols * dx, tan = Math.tan(cam.fov * Math.PI / 360), side = innerWidth > 1000 ? 392 / innerWidth : 0, d = Math.max(w / 2 / tan / cam.aspect / (1 - side) * 1.1, 85) + rows * dz / 3 + (rows - 1) * dz / 2, x = -d * tan * cam.aspect * side; // centered in the space beside the panel
-  flyTo(new T.Vector3(x, 24 + d * (rows > 2 ? .75 : .42), d), new T.Vector3(x, 12, 0), 2); }
+function goTowers() { const {cols, rows, dx, dz} = layoutTowers(), w = cols * dx, tan = Math.tan(cam.fov * Math.PI / 360), side = innerWidth > 1000 ? 392 / innerWidth : 0, tilt = rows > 2 ? .75 : .42, d = Math.min(Math.max(w / 2 / tan / cam.aspect / (1 - side) * 1.1, 85) + rows * dz / 3 + (rows - 1) * dz / 2, 250 / Math.hypot(1, tilt)), x = -d * tan * cam.aspect * side; // centered in the space beside the panel
+  flyTo(new T.Vector3(x, 24 + d * tilt, d), new T.Vector3(x, 12, 0), 2); }
 canvas.addEventListener('pointerdown', () => { fly = null; }); canvas.addEventListener('wheel', () => { fly = null; }, {passive:true});
 
 // Picking
